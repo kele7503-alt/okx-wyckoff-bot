@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OKX裸K终端" />
+  <meta name="theme-color" content="#090d16" />
+  <title>Wyckoff × 裸K · OKX 自进化手机交易终端</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background-color: #090d16;
+      color: #e2e8f0;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .panel {
+      background: #111827;
+      border: 1px solid #1f2937;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    input[type="range"] {
+      accent-color: #10b981;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Header -->
+  <header class="border-b border-slate-800 bg-[#0d1322] sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-sm font-mono-num">
+          WK
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-100">Wyckoff × 裸K · OKX 自动化交易终端</h1>
+            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">OKX V5 · MIT 开源</span>
+          </div>
+          <p class="text-xs text-slate-400">裸K战法 (Pin Bar / 吞没 / 孕线) × 威科夫量化 (TR / Spring / UTAD / SOS / VSA)</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-lg border border-slate-800">
+        <button id="tab-terminal" class="tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md bg-emerald-500 text-slate-950 transition">
+          交易终端
+        </button>
+        <button id="tab-journal" class="tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md text-slate-300 hover:text-white transition">
+          交易流水与净值
+        </button>
+        <button id="tab-review" class="tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md text-slate-300 hover:text-white transition">
+          每日复盘进化
+        </button>
+        <button id="tab-deploy" class="tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md text-slate-300 hover:text-white transition">
+          OKX 接入与导出
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-lg bg-emerald-500 text-slate-950 font-semibold text-sm shadow-xl transition-opacity"></div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 py-4 space-y-4">
+    <!-- Top KPI Strip -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div class="panel rounded-xl p-3">
+        <div class="text-[11px] text-slate-400 uppercase tracking-wider">账户权益 (USDT)</div>
+        <div id="kpi-equity" class="text-lg font-bold font-mono-num text-slate-100 mt-1">$10,000.00</div>
+        <div id="kpi-return" class="text-xs font-mono-num text-emerald-400 mt-0.5">+0.00%</div>
+      </div>
+      <div class="panel rounded-xl p-3">
+        <div class="text-[11px] text-slate-400 uppercase tracking-wider">胜率 / 交易数</div>
+        <div id="kpi-winrate" class="text-lg font-bold font-mono-num text-slate-100 mt-1">0.0%</div>
+        <div id="kpi-trades" class="text-xs font-mono-num text-slate-400 mt-0.5">0 笔成交</div>
+      </div>
+      <div class="panel rounded-xl p-3">
+        <div class="text-[11px] text-slate-400 uppercase tracking-wider">盈亏因子 (PF)</div>
+        <div id="kpi-pf" class="text-lg font-bold font-mono-num text-amber-300 mt-1">0.00</div>
+        <div class="text-xs text-slate-400 mt-0.5">净盈利 / 净亏损</div>
+      </div>
+      <div class="panel rounded-xl p-3">
+        <div class="text-[11px] text-slate-400 uppercase tracking-wider">最大回撤</div>
+        <div id="kpi-dd" class="text-lg font-bold font-mono-num text-rose-400 mt-1">0.00%</div>
+        <div class="text-xs text-slate-400 mt-0.5">熔断阈值 5.0%</div>
+      </div>
+      <div class="panel rounded-xl p-3">
+        <div class="text-[11px] text-slate-400 uppercase tracking-wider">当前威科夫阶段</div>
+        <div id="kpi-phase" class="text-base font-bold text-sky-300 mt-1">吸筹 (ACC)</div>
+        <div id="kpi-event" class="text-xs text-slate-400 mt-0.5 truncate">等待结构事件</div>
+      </div>
+      <div class="panel rounded-xl p-3">
+        <div class="text-[11px] text-slate-400 uppercase tracking-wider">自动引擎状态</div>
+        <div id="kpi-bot-status" class="text-base font-bold text-emerald-400 mt-1 flex items-center gap-1.5">
+          <span id="bot-dot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="bot-status-text">已就绪 (模拟盘)</span>
+        </div>
+        <div id="kpi-pos-summary" class="text-xs text-slate-400 mt-0.5">空仓观望</div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: Trading Terminal -->
+    <section id="view-terminal" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Left: Chart + Live Simulation Controls -->
+      <div class="lg:col-span-9 space-y-4">
+        <!-- Toolbar -->
+        <div class="panel rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="scenario-select" class="bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-emerald-500">
+              <option value="btc_cycle">BTC-USDT-SWAP · OKX 威科夫四阶段 (1H)</option>
+              <option value="xau_accum">XAU/USD · 黄金吸筹弹簧拉升 (1H)</option>
+              <option value="eth_dist">ETH-USDT-SWAP · OKX 派发UTAD (1H)</option>
+            </select>
+            <button id="btn-fetch-okx" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-semibold border border-amber-500/40 transition">
+              拉取 OKX 实时K线
+            </button>
+            <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-3 py-1.5 rounded-lg border border-slate-700 transition">
+              导入 CSV
+              <input id="csv-upload" type="file" accept=".csv" class="hidden" />
+            </label>
+          </div>
+
+          <!-- Bot Playback Controls -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-play" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs sm:text-sm transition">
+              ▶ 启动自动交易
+            </button>
+            <button id="btn-step" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm border border-slate-700 transition">
+              单步 +1K
+            </button>
+            <button id="btn-full" class="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs sm:text-sm border border-sky-500/40 transition">
+              一键全量回测
+            </button>
+            <button id="btn-reset" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs sm:text-sm border border-slate-700 transition">
+              重置
+            </button>
+            <select id="speed-select" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2 py-1.5">
+              <option value="450">1x 速度</option>
+              <option value="160" selected>3x 速度</option>
+              <option value="55">8x 速度</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Candlestick + Volume + Wyckoff Canvas -->
+        <div class="panel rounded-xl p-3 relative">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs text-slate-400">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> 多头/阳线</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span> 空头/阴线</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-400/50 border border-sky-400 inline-block"></span> 威科夫 TR 箱体</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> 威科夫事件</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-violet-400 inline-block"></span> 裸K触发</span>
+            </div>
+            <div id="hover-readout" class="font-mono-num text-[11px] text-slate-300">
+              移动鼠标查看 K 线与量价信号
+            </div>
+          </div>
+
+          <div class="relative h-[420px] w-full bg-[#070b14] rounded-lg border border-slate-800 overflow-hidden">
+            <canvas id="main-chart" class="w-full h-full block cursor-crosshair"></canvas>
+          </div>
+        </div>
+
+        <!-- Live Execution Log -->
+        <div class="panel rounded-xl p-3">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-semibold text-slate-200">自动化策略执行日志</h2>
+            <span id="bar-progress" class="text-xs font-mono-num text-slate-400">Bar 0 / 240</span>
+          </div>
+          <div id="exec-log" class="h-36 overflow-y-auto custom-scroll bg-[#070b14] rounded-lg border border-slate-800 p-2.5 font-mono-num text-xs space-y-1.5">
+            <div class="text-slate-400">[SYSTEM] 策略引擎初始化完成，等待启动模拟或运行全量回测...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Strategy Controls & Active Position -->
+      <div class="lg:col-span-3 space-y-4">
+        <!-- Active Position Card -->
+        <div class="panel rounded-xl p-4 space-y-3">
+          <h2 class="text-sm font-semibold text-slate-200 flex items-center justify-between">
+            <span>当前持仓与风控</span>
+            <span id="pos-badge" class="px-2 py-0.5 text-[11px] rounded bg-slate-800 text-slate-400">FLAT</span>
+          </h2>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-slate-900/80 rounded-lg p-2.5 border border-slate-800">
+              <div class="text-slate-400">开仓均价</div>
+              <div id="pos-entry" class="font-mono-num text-slate-100 font-semibold mt-0.5">--</div>
+            </div>
+            <div class="bg-slate-900/80 rounded-lg p-2.5 border border-slate-800">
+              <div class="text-slate-400">浮动盈亏</div>
+              <div id="pos-pnl" class="font-mono-num text-slate-100 font-semibold mt-0.5">$0.00</div>
+            </div>
+            <div class="bg-slate-900/80 rounded-lg p-2.5 border border-slate-800">
+              <div class="text-rose-400">止损位 (SL)</div>
+              <div id="pos-sl" class="font-mono-num text-rose-300 font-semibold mt-0.5">--</div>
+            </div>
+            <div class="bg-slate-900/80 rounded-lg p-2.5 border border-slate-800">
+              <div class="text-emerald-400">止盈位 (TP)</div>
+              <div id="pos-tp" class="font-mono-num text-emerald-300 font-semibold mt-0.5">--</div>
+            </div>
+          </div>
+          <div id="pos-reason" class="text-[11px] text-slate-400 bg-slate-900/60 rounded-lg p-2 border border-slate-800">
+            触发依据：等待威科夫结构与裸K共振信号
+          </div>
+        </div>
+
+        <!-- Strategy Parameters -->
+        <div class="panel rounded-xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-200">量化参数实时调优</h2>
+            <button id="btn-default-params" class="text-[11px] text-emerald-400 hover:underline">恢复默认</button>
+          </div>
+
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-300">单笔风险占比 (Risk)</span>
+                <span id="val-risk" class="font-mono-num text-emerald-400">1.0%</span>
+              </div>
+              <input id="param-risk" type="range" min="0.5" max="3.0" step="0.1" value="1.0" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-300">盈亏比目标 (R:R)</span>
+                <span id="val-rr" class="font-mono-num text-emerald-400">2.5R</span>
+              </div>
+              <input id="param-rr" type="range" min="1.5" max="4.0" step="0.1" value="2.5" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-300">Pin Bar 影线倍数</span>
+                <span id="val-wick" class="font-mono-num text-emerald-400">2.0x</span>
+              </div>
+              <input id="param-wick" type="range" min="1.5" max="3.0" step="0.1" value="2.0" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-300">威科夫放量阈值 (RVOL)</span>
+                <span id="val-rvol" class="font-mono-num text-emerald-400">1.5x</span>
+              </div>
+              <input id="param-rvol" type="range" min="1.2" max="2.5" step="0.1" value="1.5" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-300">共振开仓最低评分</span>
+                <span id="val-score" class="font-mono-num text-emerald-400">65 分</span>
+              </div>
+              <input id="param-score" type="range" min="50" max="85" step="5" value="65" class="w-full" />
+            </div>
+          </div>
+
+          <!-- Visual Layer Toggles -->
+          <div class="pt-2 border-t border-slate-800 space-y-2 text-xs">
+            <div class="text-slate-400 font-medium">图表信号图层</div>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-slate-300">显示威科夫 TR 箱体</span>
+              <input id="toggle-tr" type="checkbox" checked class="accent-emerald-500 w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-slate-300">显示威科夫事件 (Spring/UTAD/SOS)</span>
+              <input id="toggle-wyckoff" type="checkbox" checked class="accent-emerald-500 w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-slate-300">显示裸K形态 (Pin/吞没/孕线)</span>
+              <input id="toggle-pa" type="checkbox" checked class="accent-emerald-500 w-4 h-4" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: Trade Journal & Equity Curve -->
+    <section id="view-journal" class="hidden space-y-4">
+      <div class="panel rounded-xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-semibold text-slate-200">资金权益曲线 (Equity Curve)</h2>
+          <span class="text-xs text-slate-400">包含手续费 (0.05%) 与滑点 (0.02%) 模拟</span>
+        </div>
+        <div class="relative h-64 w-full bg-[#070b14] rounded-lg border border-slate-800">
+          <canvas id="equity-chart" class="w-full h-full block"></canvas>
+        </div>
+      </div>
+
+      <div class="panel rounded-xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold text-slate-200">历史成交明细</h2>
+          <div class="flex items-center gap-2 text-xs">
+            <button data-filter="ALL" class="filter-btn px-2.5 py-1 rounded bg-emerald-500 text-slate-950 font-semibold">全部</button>
+            <button data-filter="WIN" class="filter-btn px-2.5 py-1 rounded bg-slate-800 text-slate-300 hover:text-white">仅盈利</button>
+            <button data-filter="LOSS" class="filter-btn px-2.5 py-1 rounded bg-slate-800 text-slate-300 hover:text-white">仅止损</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2 px-3">#</th>
+                <th class="py-2 px-3">方向</th>
+                <th class="py-2 px-3">开仓时间</th>
+                <th class="py-2 px-3">平仓时间</th>
+                <th class="py-2 px-3 text-right">开仓价</th>
+                <th class="py-2 px-3 text-right">平仓价</th>
+                <th class="py-2 px-3 text-right">净盈亏 (USDT)</th>
+                <th class="py-2 px-3 text-right">R 倍数</th>
+                <th class="py-2 px-3">威科夫阶段 & 裸K共振依据</th>
+              </tr>
+            </thead>
+            <tbody id="trade-table-body" class="divide-y divide-slate-800/70 font-mono-num"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2.5: Daily Auto-Review & Gradual Self-Evolution -->
+    <section id="view-review" class="hidden space-y-4">
+      <div class="panel rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-bold text-slate-100">每日自动复盘与渐进式进化引擎</h2>
+            <span id="evo-version-badge" class="px-2 py-0.5 text-xs font-mono-num font-bold rounded-full bg-violet-500/20 text-violet-300 border border-violet-500/40">策略版本 v1.0</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">按交易日、裸K形态与威科夫事件自动归因诊断，在安全边界内小步微调参数，持续迭代进步。</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-run-evolve" class="px-4 py-2 rounded-lg bg-violet-500 hover:bg-violet-400 text-slate-950 font-bold text-xs sm:text-sm transition">
+            执行今日复盘并微调进化
+          </button>
+          <button id="btn-rollback-evo" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs sm:text-sm border border-slate-700 transition">
+            回滚上一版本
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Pattern Attribution & Daily Breakdown -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="panel rounded-xl p-4">
+            <h3 class="text-sm font-semibold text-slate-200 mb-3">裸K形态 × 威科夫信号盈亏归因</h3>
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-800 text-slate-400">
+                    <th class="py-2 px-2">信号因子</th>
+                    <th class="py-2 px-2 text-right">触发次数</th>
+                    <th class="py-2 px-2 text-right">胜率</th>
+                    <th class="py-2 px-2 text-right">累计盈亏</th>
+                    <th class="py-2 px-2">AI 复盘建议</th>
+                  </tr>
+                </thead>
+                <tbody id="review-pattern-body" class="divide-y divide-slate-800/70 font-mono-num"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel rounded-xl p-4">
+            <h3 class="text-sm font-semibold text-slate-200 mb-3">每日操作复盘记录</h3>
+            <div id="review-daily-list" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Diagnosis & Evolution Timeline -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="panel rounded-xl p-4 space-y-2.5">
+            <h3 class="text-sm font-semibold text-slate-200">今日自动诊断结论</h3>
+            <div id="review-diagnosis-box" class="space-y-2 text-xs text-slate-300"></div>
+          </div>
+
+          <div class="panel rounded-xl p-4 space-y-2.5">
+            <h3 class="text-sm font-semibold text-slate-200">参数进化版本轨迹</h3>
+            <div id="evo-history-list" class="space-y-2 text-xs font-mono-num max-h-64 overflow-y-auto custom-scroll"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: Open-Source Deployment & .env Export -->
+    <section id="view-deploy" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="panel rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-200">OKX V5 接入参数 (.env 配置文件)</h2>
+          <div class="flex gap-2">
+            <button id="btn-copy-env" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition">
+              复制 .env
+            </button>
+            <button id="btn-download-env" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs border border-slate-700 transition">
+              下载 .env
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+          <label class="space-y-1">
+            <span class="text-slate-400">OKX 交易模式</span>
+            <select id="okx-mode" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-slate-100">
+              <option value="okx_demo" selected>OKX 模拟盘 (安全)</option>
+              <option value="okx_live">OKX 实盘 (需二次确认)</option>
+            </select>
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-400">OKX 标的 (instId)</span>
+            <select id="okx-inst" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-slate-100">
+              <option value="BTC-USDT-SWAP" selected>BTC-USDT-SWAP (永续)</option>
+              <option value="ETH-USDT-SWAP">ETH-USDT-SWAP (永续)</option>
+              <option value="SOL-USDT-SWAP">SOL-USDT-SWAP (永续)</option>
+              <option value="BTC-USDT">BTC-USDT (现货)</option>
+            </select>
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-400">保证金 / 杠杆</span>
+            <select id="okx-lev" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-slate-100">
+              <option value="isolated:3" selected>逐仓 · 3x 杠杆</option>
+              <option value="isolated:5">逐仓 · 5x 杠杆</option>
+              <option value="cross:3">全仓 · 3x 杠杆</option>
+              <option value="cash:1">现货 · 1x (cash)</option>
+            </select>
+          </label>
+        </div>
+        <p class="text-xs text-slate-400">你在终端调优的风控、裸K、威科夫及 OKX 账户参数已实时同步。填入你在 OKX 创建的 API Key / Secret / Passphrase 后即可一键部署。</p>
+        <pre id="env-preview" class="bg-[#070b14] border border-slate-800 rounded-lg p-3.5 text-xs font-mono-num text-emerald-300 overflow-x-auto custom-scroll"></pre>
+      </div>
+
+      <div class="panel rounded-xl p-4 space-y-4">
+        <h2 class="text-sm font-semibold text-slate-200">零写代码：一键部署与 GitHub 开源指南</h2>
+        <div class="space-y-3 text-xs text-slate-300">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-lg p-3 space-y-1.5">
+            <div class="font-semibold text-emerald-400">步骤 1：解压开源源码包并一键启动 Docker</div>
+            <pre class="bg-[#070b14] p-2.5 rounded font-mono-num text-slate-200 overflow-x-auto">unzip wyckoff-priceaction-bot.zip
+cd wyckoff-priceaction-bot
+cp .env.example .env
+docker compose up -d</pre>
+            <p class="text-slate-400">默认运行在 <code class="text-amber-300">TRADING_MODE=paper</code>（安全模拟盘），浏览器打开 <code class="text-sky-300">http://localhost:8000</code> 即可控制。</p>
+          </div>
+
+          <div class="bg-slate-900/80 border border-slate-800 rounded-lg p-3 space-y-1.5">
+            <div class="font-semibold text-sky-400">步骤 2：一键推送到你自己的 GitHub 公开开源</div>
+            <pre class="bg-[#070b14] p-2.5 rounded font-mono-num text-slate-200 overflow-x-auto">git init
+git add .
+git commit -m "feat: Wyckoff + Naked K-Line automated trading bot"
+git branch -M main
+git remote add origin https://github.com/&lt;你的用户名&gt;/wyckoff-priceaction-bot.git
+git push -u origin main</pre>
+            <p class="text-slate-400">仓库已自带 MIT License、.gitignore（自动屏蔽 .env 防止泄露 API 密钥）以及完整 README。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. Deterministic PRNG & Realistic Multi-Phase Wyckoff Market Generators
+    // =========================================================================
+    function mulberry32(seed) {
+      return function () {
+        let t = (seed += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function generateScenarioData(scenario) {
+      const bars = 220;
+      const seedMap = { btc_cycle: 42, xau_accum: 108, eth_dist: 256 };
+      const rng = mulberry32(seedMap[scenario] || 42);
+      const randn = () => {
+        const u = Math.max(rng(), 1e-7);
+        const v = rng();
+        return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+      };
+
+      const basePrice = scenario === 'xau_accum' ? 2620 : scenario === 'eth_dist' ? 3450 : 62000;
+      const scale = basePrice * 0.0042;
+      const prices = [basePrice];
+      const vols = [1200];
+
+      for (let i = 1; i < bars; i++) {
+        const prev = prices[i - 1];
+        let drift = 0;
+        let vol = 1200;
+
+        if (scenario === 'btc_cycle') {
+          if (i < 60) {
+            const target = basePrice - scale * 1.5 + Math.sin(i / 5.2) * scale * 3.4;
+            drift = (target - prev) * 0.28 + randn() * scale;
+            vol = 900 + rng() * 750;
+          } else if (i < 120) {
+            drift = scale * 0.72 + randn() * scale * 1.15;
+            vol = 1350 + rng() * 1100;
+          } else if (i < 170) {
+            const topBase = prices[119];
+            const target = topBase + Math.sin((i - 120) / 4.8) * scale * 3.6;
+            drift = (target - prev) * 0.28 + randn() * scale;
+            vol = 1050 + rng() * 950;
+          } else {
+            drift = -scale * 0.8 + randn() * scale * 1.2;
+            vol = 1450 + rng() * 1200;
+          }
+        } else if (scenario === 'xau_accum') {
+          if (i < 75) {
+            const target = basePrice + Math.sin(i / 5.5) * scale * 3.0;
+            drift = (target - prev) * 0.3 + randn() * scale * 0.85;
+            vol = 850 + rng() * 700;
+          } else if (i < 155) {
+            drift = scale * 0.65 + randn() * scale * 0.9;
+            vol = 1300 + rng() * 1000;
+          } else {
+            const topBase = prices[154];
+            const target = topBase + Math.sin((i - 155) / 5) * scale * 2.5;
+            drift = (target - prev) * 0.25 + randn() * scale * 0.8;
+            vol = 1000 + rng() * 800;
+          }
+        } else {
+          // eth_dist
+          if (i < 50) {
+            drift = scale * 0.55 + randn() * scale;
+            vol = 1200 + rng() * 850;
+          } else if (i < 115) {
+            const topBase = prices[49];
+            const target = topBase + Math.sin((i - 50) / 5.0) * scale * 3.5;
+            drift = (target - prev) * 0.28 + randn() * scale;
+            vol = 1100 + rng() * 950;
+          } else {
+            drift = -scale * 0.78 + randn() * scale * 1.15;
+            vol = 1500 + rng() * 1250;
+          }
+        }
+        prices.push(Math.max(prev + drift, basePrice * 0.3));
+        vols.push(vol);
+      }
+
+      const rows = [];
+      for (let i = 0; i < bars; i++) {
+        let c = prices[i];
+        let o = i > 0 ? prices[i - 1] : c - scale * 0.4;
+        let h = Math.max(o, c) + Math.abs(randn()) * scale * 0.65;
+        let l = Math.min(o, c) - Math.abs(randn()) * scale * 0.65;
+        let v = vols[i];
+
+        // Inject textbook Wyckoff + Naked K-line structural events
+        if (i >= 25) {
+          const recent = rows.slice(-20);
+          const trH = Math.max(...recent.map((r) => r.high));
+          const trL = Math.min(...recent.map((r) => r.low));
+
+          if ((scenario === 'btc_cycle' && i === 54) || (scenario === 'xau_accum' && i === 68)) {
+            // Textbook SPRING + Bull Pin Bar
+            o = trL + scale * 1.1;
+            l = trL - scale * 2.5;
+            c = trL + scale * 1.9;
+            h = c + scale * 0.35;
+            v = 3400;
+          } else if ((scenario === 'btc_cycle' && i === 62) || (scenario === 'xau_accum' && i === 77)) {
+            // Textbook SOS Breakout
+            o = trH - scale * 0.4;
+            c = trH + scale * 2.6;
+            h = c + scale * 0.4;
+            l = o - scale * 0.3;
+            v = 3900;
+          } else if ((scenario === 'btc_cycle' && i === 164) || (scenario === 'eth_dist' && i === 108)) {
+            // Textbook UTAD + Bear Pin Bar
+            o = trH - scale * 1.0;
+            h = trH + scale * 2.6;
+            c = trH - scale * 1.8;
+            l = c - scale * 0.35;
+            v = 3650;
+          } else if ((scenario === 'btc_cycle' && i === 172) || (scenario === 'eth_dist' && i === 117)) {
+            // Textbook SOW Breakdown
+            o = trL + scale * 0.5;
+            c = trL - scale * 2.8;
+            h = o + scale * 0.3;
+            l = c - scale * 0.45;
+            v = 4150;
+          }
+        }
+
+        const day = String(Math.floor(i / 24) + 1).padStart(2, '0');
+        const hr = String(i % 24).padStart(2, '0');
+        rows.push({
+          idx: i,
+          time: `11-${day} ${hr}:00`,
+          open: Number(o.toFixed(2)),
+          high: Number(h.toFixed(2)),
+          low: Number(l.toFixed(2)),
+          close: Number(c.toFixed(2)),
+          volume: Number(v.toFixed(1)),
+        });
+      }
+      return rows;
+    }
+
+    // =========================================================================
+    // 2. Quantitative Price Action + Wyckoff Engine (Mirrors Python Core)
+    // =========================================================================
+    function analyzeMarket(rawBars, cfg) {
+      const n = rawBars.length;
+      const bars = rawBars.map((b) => ({ ...b }));
+
+      // ATR(14), SMA20 Vol, SMA20 Spread, EMA20, EMA50
+      let ema20 = bars[0].close;
+      let ema50 = bars[0].close;
+      const k20 = 2 / 21;
+      const k50 = 2 / 51;
+
+      for (let i = 0; i < n; i++) {
+        const b = bars[i];
+        const prevC = i > 0 ? bars[i - 1].close : b.open;
+        b.tr = Math.max(b.high - b.low, Math.abs(b.high - prevC), Math.abs(b.low - prevC));
+        b.spread = Math.max(b.high - b.low, 1e-6);
+
+        const win14 = bars.slice(Math.max(0, i - 13), i + 1);
+        b.atr = win14.reduce((s, x) => s + x.tr, 0) / win14.length;
+
+        const win20 = bars.slice(Math.max(0, i - 19), i + 1);
+        const avgVol = win20.reduce((s, x) => s + x.volume, 0) / win20.length;
+        const avgSpread = win20.reduce((s, x) => s + x.spread, 0) / win20.length;
+        b.rvol = avgVol > 0 ? b.volume / avgVol : 1;
+        b.relSpread = avgSpread > 0 ? b.spread / avgSpread : 1;
+        b.vsaAbsorption = b.rvol >= cfg.rvol && b.relSpread <= 0.85;
+
+        ema20 = b.close * k20 + ema20 * (1 - k20);
+        ema50 = b.close * k50 + ema50 * (1 - k50);
+        b.ema20 = ema20;
+        b.ema50 = ema50;
+
+        // Prior Trading Range (20 bars excluding current)
+        if (i >= 12) {
+          const trWin = bars.slice(Math.max(0, i - 20), i);
+          b.trHigh = Math.max(...trWin.map((x) => x.high));
+          b.trLow = Math.min(...trWin.map((x) => x.low));
+          b.trMid = (b.trHigh + b.trLow) / 2;
+        } else {
+          b.trHigh = null;
+          b.trLow = null;
+          b.trMid = null;
+        }
+
+        // Naked K-Line (Price Action)
+        const body = Math.abs(b.close - b.open);
+        const safeBody = Math.max(body, b.spread * 0.08);
+        const upperWick = b.high - Math.max(b.open, b.close);
+        const lowerWick = Math.min(b.open, b.close) - b.low;
+        const closePos = (b.close - b.low) / b.spread;
+        const validRange = b.spread >= b.atr * 0.45;
+
+        b.bullPin = validRange && lowerWick >= safeBody * cfg.wickRatio && upperWick <= b.spread * 0.25 && closePos >= 0.62;
+        b.bearPin = validRange && upperWick >= safeBody * cfg.wickRatio && lowerWick <= b.spread * 0.25 && closePos <= 0.38;
+
+        b.bullEngulf = false;
+        b.bearEngulf = false;
+        b.insideBar = false;
+        let ibBull = false;
+        let ibBear = false;
+
+        if (i > 0) {
+          const p = bars[i - 1];
+          const pBody = Math.abs(p.close - p.open);
+          b.bullEngulf = validRange && p.close < p.open && b.close > b.open && b.close >= p.open && b.open <= p.close && body >= pBody * 1.05;
+          b.bearEngulf = validRange && p.close > p.open && b.close < b.open && b.close <= p.open && b.open >= p.close && body >= pBody * 1.05;
+          b.insideBar = b.high < p.high && b.low > p.low;
+          if (i > 1 && p.insideBar) {
+            const m = bars[i - 2];
+            ibBull = b.close > m.high;
+            ibBear = b.close < m.low;
+          }
+        }
+
+        if (b.bullPin) { b.paSignal = 'LONG'; b.paPattern = '多头 Pin Bar'; }
+        else if (b.bullEngulf) { b.paSignal = 'LONG'; b.paPattern = '看涨吞没'; }
+        else if (ibBull) { b.paSignal = 'LONG'; b.paPattern = '孕线向上突破'; }
+        else if (b.bearPin) { b.paSignal = 'SHORT'; b.paPattern = '空头 Pin Bar'; }
+        else if (b.bearEngulf) { b.paSignal = 'SHORT'; b.paPattern = '看跌吞没'; }
+        else if (ibBear) { b.paSignal = 'SHORT'; b.paPattern = '孕线向下突破'; }
+        else { b.paSignal = 'NONE'; b.paPattern = ''; }
+
+        // Wyckoff Events & Phase
+        let ev = '';
+        if (b.trHigh !== null && b.trLow !== null) {
+          if (b.low < b.trLow && b.close > b.trLow && closePos >= 0.55) ev = 'SPRING';
+          else if (b.high > b.trHigh && b.close < b.trHigh && closePos <= 0.45) ev = 'UTAD';
+          else if (b.close > b.trHigh && b.rvol >= cfg.rvol && closePos >= 0.65) ev = 'SOS';
+          else if (b.close < b.trLow && b.rvol >= cfg.rvol && closePos <= 0.35) ev = 'SOW';
+          else if (b.rvol >= cfg.rvol * 1.4 && b.relSpread >= 1.5 && b.close < b.open && closePos >= 0.35) ev = 'SC';
+          else if (b.rvol >= cfg.rvol * 1.4 && b.relSpread >= 1.5 && b.close > b.open && closePos <= 0.65) ev = 'BC';
+        }
+        b.wyckoffEvent = ev;
+
+        if (ev === 'SPRING' || ev === 'SC') b.wyckoffPhase = 'ACCUMULATION';
+        else if (ev === 'UTAD' || ev === 'BC') b.wyckoffPhase = 'DISTRIBUTION';
+        else if (ev === 'SOS' || (b.close > b.ema20 && b.ema20 > b.ema50)) b.wyckoffPhase = 'MARKUP';
+        else if (ev === 'SOW' || (b.close < b.ema20 && b.ema20 < b.ema50)) b.wyckoffPhase = 'MARKDOWN';
+        else b.wyckoffPhase = (b.trMid !== null && b.close <= b.trMid) ? 'ACCUMULATION' : 'DISTRIBUTION';
+
+        // Confluence Signal Scoring
+        let lScore = 0, sScore = 0;
+        const lReasons = [], sReasons = [];
+
+        if (ev === 'SPRING') { lScore += 45; lReasons.push('威科夫 SPRING'); }
+        else if (ev === 'SOS') { lScore += 40; lReasons.push('威科夫 SOS'); }
+        else if (ev === 'SC') { lScore += 25; lReasons.push('恐慌抛售 SC'); }
+
+        if (ev === 'UTAD') { sScore += 45; sReasons.push('威科夫 UTAD'); }
+        else if (ev === 'SOW') { sScore += 40; sReasons.push('威科夫 SOW'); }
+        else if (ev === 'BC') { sScore += 25; sReasons.push('抢购高潮 BC'); }
+
+        if (b.wyckoffPhase === 'ACCUMULATION' || b.wyckoffPhase === 'MARKUP') lScore += 15;
+        if (b.wyckoffPhase === 'DISTRIBUTION' || b.wyckoffPhase === 'MARKDOWN') sScore += 15;
+
+        if (b.paSignal === 'LONG') { lScore += 35; lReasons.push(b.paPattern); }
+        else if (b.paSignal === 'SHORT') { sScore += 35; sReasons.push(b.paPattern); }
+
+        if (b.rvol >= cfg.rvol || b.vsaAbsorption) {
+          if (lScore > sScore) { lScore += 15; lReasons.push(`VSA放量 ${b.rvol.toFixed(1)}x`); }
+          else if (sScore > lScore) { sScore += 15; sReasons.push(`VSA放量 ${b.rvol.toFixed(1)}x`); }
+        }
+
+        b.signal = null;
+        if (i >= 22 && b.atr > 0) {
+          if (lScore >= cfg.minScore && lScore > sScore) {
+            const sl = Math.min(b.low, b.close - b.atr * 1.1) - b.atr * 0.35;
+            const risk = Math.max(b.close - sl, b.atr * 0.5);
+            b.signal = {
+              side: 'LONG',
+              entry: b.close,
+              sl,
+              tp: b.close + risk * cfg.rr,
+              score: Math.min(lScore, 100),
+              reason: lReasons.join(' + '),
+            };
+          } else if (sScore >= cfg.minScore && sScore > lScore) {
+            const sl = Math.max(b.high, b.close + b.atr * 1.1) + b.atr * 0.35;
+            const risk = Math.max(sl - b.close, b.atr * 0.5);
+            b.signal = {
+              side: 'SHORT',
+              entry: b.close,
+              sl,
+              tp: b.close - risk * cfg.rr,
+              score: Math.min(sScore, 100),
+              reason: sReasons.join(' + '),
+            };
+          }
+        }
+      }
+      return bars;
+    }
+
+    function simulateUpTo(analyzedBars, limitIdx, cfg) {
+      const initialCap = 10000;
+      const feeRate = 0.0005;
+      const slippage = 0.0002;
+      let equity = initialCap;
+      let peak = initialCap;
+      let maxDD = 0;
+      let position = null;
+      const trades = [];
+      const equityCurve = [];
+      const logs = [];
+
+      const end = Math.min(limitIdx, analyzedBars.length - 1);
+      for (let i = 0; i <= end; i++) {
+        const b = analyzedBars[i];
+
+        if (position) {
+          let exitPx = null;
+          let exitReason = '';
+          if (position.side === 'LONG') {
+            if (b.low <= position.sl) { exitPx = position.sl * (1 - slippage); exitReason = '止损平仓'; }
+            else if (b.high >= position.tp) { exitPx = position.tp * (1 - slippage); exitReason = '止盈平仓'; }
+          } else {
+            if (b.high >= position.sl) { exitPx = position.sl * (1 + slippage); exitReason = '止损平仓'; }
+            else if (b.low <= position.tp) { exitPx = position.tp * (1 + slippage); exitReason = '止盈平仓'; }
+          }
+
+          if (exitPx !== null) {
+            const gross = position.side === 'LONG'
+              ? (exitPx - position.entry) * position.qty
+              : (position.entry - exitPx) * position.qty;
+            const fee = (position.entry * position.qty + exitPx * position.qty) * feeRate;
+            const net = gross - fee;
+            const riskUsd = Math.abs(position.entry - position.sl) * position.qty;
+            const rMult = riskUsd > 0 ? net / riskUsd : 0;
+
+            equity += net;
+            peak = Math.max(peak, equity);
+            const tRec = {
+              id: trades.length + 1,
+              entryIdx: position.entryIdx,
+              exitIdx: i,
+              entryTime: position.entryTime,
+              exitTime: b.time,
+              side: position.side,
+              entry: position.entry,
+              exit: exitPx,
+              sl: position.sl,
+              tp: position.tp,
+              pnl: net,
+              rMult,
+              exitReason,
+              reason: position.reason,
+              phase: position.phase,
+            };
+            trades.push(tRec);
+            logs.push(`[${b.time}] ${exitReason} ${position.side} @ ${exitPx.toFixed(2)} | 净盈亏 ${net >= 0 ? '+' : ''}$${net.toFixed(2)} (${rMult.toFixed(2)}R)`);
+            position = null;
+          }
+        }
+
+        const dd = peak > 0 ? (peak - equity) / peak : 0;
+        if (!position && b.signal && dd < 0.2) {
+          const fill = b.signal.side === 'LONG' ? b.signal.entry * (1 + slippage) : b.signal.entry * (1 - slippage);
+          const stopDist = Math.abs(fill - b.signal.sl);
+          if (stopDist > 0) {
+            const riskUsd = equity * (cfg.risk / 100);
+            const qty = Math.min(riskUsd / stopDist, (equity * 3) / fill);
+            position = {
+              entryIdx: i,
+              entryTime: b.time,
+              side: b.signal.side,
+              entry: fill,
+              sl: b.signal.sl,
+              tp: b.signal.tp,
+              qty,
+              reason: b.signal.reason,
+              phase: b.wyckoffPhase,
+            };
+            logs.push(`[${b.time}] 自动开仓 ${position.side} @ ${fill.toFixed(2)} | 评分 ${b.signal.score} | ${position.reason}`);
+          }
+        }
+
+        let mtm = equity;
+        if (position) {
+          mtm += position.side === 'LONG'
+            ? (b.close - position.entry) * position.qty
+            : (position.entry - b.close) * position.qty;
+        }
+        peak = Math.max(peak, mtm);
+        const curDD = peak > 0 ? ((peak - mtm) / peak) * 100 : 0;
+        maxDD = Math.max(maxDD, curDD);
+        equityCurve.push({ idx: i, time: b.time, equity: mtm });
+      }
+
+      const wins = trades.filter((t) => t.pnl > 0);
+      const losses = trades.filter((t) => t.pnl <= 0);
+      const gp = wins.reduce((s, t) => s + t.pnl, 0);
+      const gl = Math.abs(losses.reduce((s, t) => s + t.pnl, 0));
+      const pf = gl > 0 ? gp / gl : gp > 0 ? 9.99 : 0;
+      const lastEq = equityCurve.length ? equityCurve[equityCurve.length - 1].equity : initialCap;
+
+      return {
+        equity: lastEq,
+        retPct: ((lastEq - initialCap) / initialCap) * 100,
+        winRate: trades.length ? (wins.length / trades.length) * 100 : 0,
+        pf,
+        maxDD,
+        trades,
+        position,
+        equityCurve,
+        logs,
+      };
+    }
+
+    // =========================================================================
+    // 3. Application State & DOM Wiring
+    // =========================================================================
+    const state = {
+      evoVersion: 0,
+      evoHistory: [],
+      scenario: 'btc_cycle',
+      rawBars: [],
+      analyzedBars: [],
+      simResult: null,
+      cursor: 60,
+      playing: false,
+      timer: null,
+      hoverIdx: -1,
+      tradeFilter: 'ALL',
+      activeTab: 'terminal',
+      cfg: {
+        risk: 1.0,
+        rr: 2.5,
+        wickRatio: 2.0,
+        rvol: 1.5,
+        minScore: 65,
+        showTR: true,
+        showWyckoff: true,
+        showPA: true,
+      },
+    };
+
+    const PHASE_ZH = {
+      ACCUMULATION: '吸筹 (ACC)',
+      MARKUP: '拉升 (MARKUP)',
+      DISTRIBUTION: '派发 (DIST)',
+      MARKDOWN: '下跌 (MARKDOWN)',
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function recomputeAndRender() {
+      state.analyzedBars = analyzeMarket(state.rawBars, state.cfg);
+      state.cursor = Math.min(state.cursor, state.analyzedBars.length - 1);
+      state.simResult = simulateUpTo(state.analyzedBars, state.cursor, state.cfg);
+      updateKPIs();
+      updateEnvPreview();
+      renderMainChart();
+      if (state.activeTab === 'journal') {
+        renderEquityChart();
+        renderTradeTable();
+      }
+      if (state.activeTab === 'review') {
+        renderDailyReview();
+      }
+    }
+
+    function updateKPIs() {
+      const sim = state.simResult;
+      const curBar = state.analyzedBars[state.cursor] || state.analyzedBars[0];
+      if (!sim || !curBar) return;
+
+      document.getElementById('kpi-equity').textContent = `$${sim.equity.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const retEl = document.getElementById('kpi-return');
+      retEl.textContent = `${sim.retPct >= 0 ? '+' : ''}${sim.retPct.toFixed(2)}%`;
+      retEl.className = `text-xs font-mono-num mt-0.5 ${sim.retPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      document.getElementById('kpi-winrate').textContent = `${sim.winRate.toFixed(1)}%`;
+      document.getElementById('kpi-trades').textContent = `${sim.trades.length} 笔成交`;
+      document.getElementById('kpi-pf').textContent = sim.pf.toFixed(2);
+      document.getElementById('kpi-dd').textContent = `${sim.maxDD.toFixed(2)}%`;
+      document.getElementById('kpi-phase').textContent = PHASE_ZH[curBar.wyckoffPhase] || curBar.wyckoffPhase;
+      document.getElementById('kpi-event').textContent = curBar.wyckoffEvent ? `最新事件: ${curBar.wyckoffEvent}` : (curBar.paPattern || '等待结构事件');
+
+      document.getElementById('bar-progress').textContent = `Bar ${state.cursor + 1} / ${state.analyzedBars.length} (${curBar.time})`;
+
+      // Bot status
+      const dot = document.getElementById('bot-dot');
+      const stText = document.getElementById('bot-status-text');
+      if (state.playing) {
+        dot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        stText.textContent = '自动运行中';
+      } else {
+        dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400';
+        stText.textContent = '已暂停 (模拟盘)';
+      }
+
+      // Position card
+      const pos = sim.position;
+      const badge = document.getElementById('pos-badge');
+      if (pos) {
+        const upnl = pos.side === 'LONG' ? (curBar.close - pos.entry) * pos.qty : (pos.entry - curBar.close) * pos.qty;
+        badge.textContent = pos.side;
+        badge.className = `px-2 py-0.5 text-[11px] font-bold rounded ${pos.side === 'LONG' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`;
+        document.getElementById('pos-entry').textContent = pos.entry.toFixed(2);
+        const pnlEl = document.getElementById('pos-pnl');
+        pnlEl.textContent = `${upnl >= 0 ? '+' : ''}$${upnl.toFixed(2)}`;
+        pnlEl.className = `font-mono-num font-semibold mt-0.5 ${upnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        document.getElementById('pos-sl').textContent = pos.sl.toFixed(2);
+        document.getElementById('pos-tp').textContent = pos.tp.toFixed(2);
+        document.getElementById('pos-reason').textContent = `触发依据：${pos.reason}`;
+        document.getElementById('kpi-pos-summary').textContent = `持仓 ${pos.side} (${upnl >= 0 ? '+' : ''}$${upnl.toFixed(1)})`;
+      } else {
+        badge.textContent = 'FLAT';
+        badge.className = 'px-2 py-0.5 text-[11px] rounded bg-slate-800 text-slate-400';
+        document.getElementById('pos-entry').textContent = '--';
+        document.getElementById('pos-pnl').textContent = '$0.00';
+        document.getElementById('pos-pnl').className = 'font-mono-num text-slate-300 font-semibold mt-0.5';
+        document.getElementById('pos-sl').textContent = '--';
+        document.getElementById('pos-tp').textContent = '--';
+        document.getElementById('pos-reason').textContent = '触发依据：等待威科夫结构与裸K共振信号';
+        document.getElementById('kpi-pos-summary').textContent = '空仓观望';
+      }
+
+      // Logs
+      const logBox = document.getElementById('exec-log');
+      if (sim.logs.length === 0) {
+        logBox.innerHTML = '<div class="text-slate-400">[SYSTEM] 当前进度尚未触发共振信号，点击「启动自动交易」或「一键全量回测」查看完整推演。</div>';
+      } else {
+        logBox.innerHTML = sim.logs.slice(-40).reverse().map((line) => {
+          const cls = line.includes('止盈') ? 'text-emerald-400' : line.includes('止损') ? 'text-rose-400' : 'text-sky-300';
+          return `<div class="${cls}">${line}</div>`;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // 4. High-DPI Candlestick + Volume + Wyckoff Overlay Renderer
+    // =========================================================================
+    function renderMainChart() {
+      const canvas = document.getElementById('main-chart');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(200, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      ctx.fillStyle = '#070b14';
+      ctx.fillRect(0, 0, W, H);
+
+      const visible = state.analyzedBars.slice(0, state.cursor + 1);
+      const maxShow = 110;
+      const startIdx = Math.max(0, visible.length - maxShow);
+      const slice = visible.slice(startIdx);
+      if (slice.length === 0) return;
+
+      const padL = 12, padR = 64, padT = 22, padB = 26;
+      const priceH = (H - padT - padB) * 0.78;
+      const volTop = padT + priceH + 10;
+      const volH = H - padB - volTop;
+      const plotW = W - padL - padR;
+
+      let minP = Infinity, maxP = -Infinity, maxV = 1;
+      for (const b of slice) {
+        minP = Math.min(minP, b.low);
+        maxP = Math.max(maxP, b.high);
+        if (state.cfg.showTR && b.trLow) minP = Math.min(minP, b.trLow);
+        if (state.cfg.showTR && b.trHigh) maxP = Math.max(maxP, b.trHigh);
+        maxV = Math.max(maxV, b.volume);
+      }
+      const pSpan = Math.max(maxP - minP, 1e-4);
+      minP -= pSpan * 0.06;
+      maxP += pSpan * 0.06;
+
+      const yOf = (p) => padT + ((maxP - p) / (maxP - minP)) * priceH;
+      const step = plotW / Math.max(slice.length, 20);
+      const candleW = Math.max(2, Math.min(10, step * 0.65));
+
+      // Horizontal Grid & Price Axis
+      ctx.strokeStyle = '#141d2e';
+      ctx.lineWidth = 1;
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillStyle = '#64748b';
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (priceH / 4) * g;
+        const pVal = maxP - ((maxP - minP) / 4) * g;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(W - padR, y);
+        ctx.stroke();
+        ctx.fillText(pVal.toFixed(1), W - padR + 6, y + 3);
+      }
+
+      // Wyckoff Trading Range (TR) Shaded Band
+      if (state.cfg.showTR) {
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i < slice.length; i++) {
+          const b = slice[i];
+          if (b.trHigh !== null) {
+            const x = padL + i * step + step / 2;
+            if (!started) { ctx.moveTo(x, yOf(b.trHigh)); started = true; }
+            else ctx.lineTo(x, yOf(b.trHigh));
+          }
+        }
+        for (let i = slice.length - 1; i >= 0; i--) {
+          const b = slice[i];
+          if (b.trLow !== null) {
+            const x = padL + i * step + step / 2;
+            ctx.lineTo(x, yOf(b.trLow));
+          }
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.07)';
+        ctx.fill();
+
+        // TR upper/lower dashed lines
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.beginPath();
+        started = false;
+        slice.forEach((b, i) => {
+          if (b.trHigh !== null) {
+            const x = padL + i * step + step / 2;
+            if (!started) { ctx.moveTo(x, yOf(b.trHigh)); started = true; }
+            else ctx.lineTo(x, yOf(b.trHigh));
+          }
+        });
+        ctx.stroke();
+
+        ctx.beginPath();
+        started = false;
+        slice.forEach((b, i) => {
+          if (b.trLow !== null) {
+            const x = padL + i * step + step / 2;
+            if (!started) { ctx.moveTo(x, yOf(b.trLow)); started = true; }
+            else ctx.lineTo(x, yOf(b.trLow));
+          }
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Candles & Volume
+      slice.forEach((b, i) => {
+        const x = padL + i * step + step / 2;
+        const isUp = b.close >= b.open;
+        const color = isUp ? '#10b981' : '#f43f5e';
+
+        // Volume bar
+        const vh = (b.volume / maxV) * volH;
+        ctx.fillStyle = b.rvol >= state.cfg.rvol
+          ? (isUp ? 'rgba(16, 185, 129, 0.75)' : 'rgba(244, 63, 94, 0.75)')
+          : (isUp ? 'rgba(16, 185, 129, 0.28)' : 'rgba(244, 63, 94, 0.28)');
+        ctx.fillRect(x - candleW / 2, volTop + volH - vh, candleW, vh);
+
+        // Wick
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x, yOf(b.high));
+        ctx.lineTo(x, yOf(b.low));
+        ctx.stroke();
+
+        // Body
+        const yO = yOf(b.open);
+        const yC = yOf(b.close);
+        ctx.fillStyle = color;
+        ctx.fillRect(x - candleW / 2, Math.min(yO, yC), candleW, Math.max(Math.abs(yC - yO), 1.5));
+
+        // Wyckoff Event Markers
+        if (state.cfg.showWyckoff && b.wyckoffEvent) {
+          const isBullEv = b.wyckoffEvent === 'SPRING' || b.wyckoffEvent === 'SOS' || b.wyckoffEvent === 'SC';
+          const my = isBullEv ? yOf(b.low) + 14 : yOf(b.high) - 10;
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 9px JetBrains Mono, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(b.wyckoffEvent, x, my);
+        }
+
+        // Naked K Markers
+        if (state.cfg.showPA && b.paSignal !== 'NONE') {
+          const isBullPA = b.paSignal === 'LONG';
+          const py = isBullPA ? yOf(b.low) + 5 : yOf(b.high) - 5;
+          ctx.fillStyle = '#a78bfa';
+          ctx.beginPath();
+          ctx.arc(x, py, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      // Draw Executed Trades Entry/Exit Markers
+      if (state.simResult) {
+        state.simResult.trades.forEach((t) => {
+          if (t.entryIdx >= startIdx && t.entryIdx < startIdx + slice.length) {
+            const x = padL + (t.entryIdx - startIdx) * step + step / 2;
+            const y = yOf(t.entry);
+            ctx.fillStyle = t.side === 'LONG' ? '#34d399' : '#fb7185';
+            ctx.beginPath();
+            if (t.side === 'LONG') {
+              ctx.moveTo(x, y - 6); ctx.lineTo(x - 5, y + 4); ctx.lineTo(x + 5, y + 4);
+            } else {
+              ctx.moveTo(x, y + 6); ctx.lineTo(x - 5, y - 4); ctx.lineTo(x + 5, y - 4);
+            }
+            ctx.closePath();
+            ctx.fill();
+          }
+        });
+
+        // Active Position SL/TP lines
+        const pos = state.simResult.position;
+        if (pos) {
+          const drawLevel = (price, color, label) => {
+            const y = yOf(price);
+            if (y < padT || y > padT + priceH) return;
+            ctx.strokeStyle = color;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(W - padR, y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = color;
+            ctx.font = 'bold 10px JetBrains Mono, monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(`${label} ${price.toFixed(1)}`, padL + 4, y - 3);
+          };
+          drawLevel(pos.entry, '#38bdf8', pos.side);
+          drawLevel(pos.sl, '#f43f5e', 'SL');
+          drawLevel(pos.tp, '#10b981', 'TP');
+        }
+      }
+
+      // Hover Crosshair
+      if (state.hoverIdx >= 0 && state.hoverIdx < slice.length) {
+        const b = slice[state.hoverIdx];
+        const x = padL + state.hoverIdx * step + step / 2;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, H - padB);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        document.getElementById('hover-readout').textContent =
+          `${b.time} | O:${b.open} H:${b.high} L:${b.low} C:${b.close} | RVOL:${b.rvol.toFixed(2)}x | ${PHASE_ZH[b.wyckoffPhase]} ${b.wyckoffEvent ? '[' + b.wyckoffEvent + ']' : ''} ${b.paPattern}`;
+      }
+      ctx.textAlign = 'left';
+      canvas._meta = { padL, step, len: slice.length };
+    }
+
+    function renderEquityChart() {
+      const canvas = document.getElementById('equity-chart');
+      if (!canvas || !state.simResult) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(180, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width, H = rect.height;
+      ctx.fillStyle = '#070b14';
+      ctx.fillRect(0, 0, W, H);
+
+      const curve = state.simResult.equityCurve;
+      if (curve.length < 2) return;
+      const padL = 14, padR = 64, padT = 16, padB = 22;
+      const vals = curve.map((c) => c.equity);
+      const minE = Math.min(...vals, 9800);
+      const maxE = Math.max(...vals, 10200);
+      const span = Math.max(maxE - minE, 10);
+
+      const xOf = (i) => padL + (i / (curve.length - 1)) * (W - padL - padR);
+      const yOf = (v) => padT + ((maxE - v) / span) * (H - padT - padB);
+
+      // Baseline $10,000
+      const yBase = yOf(10000);
+      ctx.strokeStyle = '#334155';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(padL, yBase); ctx.lineTo(W - padR, yBase); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Line + Gradient Fill
+      ctx.beginPath();
+      curve.forEach((pt, i) => {
+        if (i === 0) ctx.moveTo(xOf(i), yOf(pt.equity));
+        else ctx.lineTo(xOf(i), yOf(pt.equity));
+      });
+      const isProfit = curve[curve.length - 1].equity >= 10000;
+      ctx.strokeStyle = isProfit ? '#10b981' : '#f43f5e';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.lineTo(xOf(curve.length - 1), H - padB);
+      ctx.lineTo(xOf(0), H - padB);
+      ctx.closePath();
+      ctx.fillStyle = isProfit ? 'rgba(16, 185, 129, 0.14)' : 'rgba(244, 63, 94, 0.14)';
+      ctx.fill();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillText(`$${maxE.toFixed(0)}`, W - padR + 6, padT + 8);
+      ctx.fillText(`$${minE.toFixed(0)}`, W - padR + 6, H - padB);
+    }
+
+    function renderTradeTable() {
+      const tbody = document.getElementById('trade-table-body');
+      if (!tbody || !state.simResult) return;
+      let list = state.simResult.trades;
+      if (state.tradeFilter === 'WIN') list = list.filter((t) => t.pnl > 0);
+      if (state.tradeFilter === 'LOSS') list = list.filter((t) => t.pnl <= 0);
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="py-6 text-center text-slate-500">暂无符合条件的成交记录</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map((t) => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2 px-3 text-slate-400">#${t.id}</td>
+          <td class="py-2 px-3"><span class="px-1.5 py-0.5 rounded text-[11px] font-bold ${t.side === 'LONG' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${t.side}</span></td>
+          <td class="py-2 px-3 text-slate-300">${t.entryTime}</td>
+          <td class="py-2 px-3 text-slate-300">${t.exitTime}</td>
+          <td class="py-2 px-3 text-right text-slate-200">${t.entry.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-slate-200">${t.exit.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right font-semibold ${t.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${t.pnl >= 0 ? '+' : ''}$${t.pnl.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right ${t.rMult >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${t.rMult >= 0 ? '+' : ''}${t.rMult.toFixed(2)}R</td>
+          <td class="py-2 px-3 text-slate-300 font-sans">${PHASE_ZH[t.phase] || t.phase} · ${t.reason}</td>
+        </tr>
+      `).join('');
+    }
+
+    function buildEnvString() {
+      const modeEl = document.getElementById('okx-mode');
+      const instEl = document.getElementById('okx-inst');
+      const levEl = document.getElementById('okx-lev');
+      const mode = modeEl ? modeEl.value : 'okx_demo';
+      const inst = instEl ? instEl.value : 'BTC-USDT-SWAP';
+      const [tdMode, lev] = (levEl ? levEl.value : 'isolated:3').split(':');
+      const isDemo = mode === 'okx_demo';
+      return [
+        '# Wyckoff × 裸K · OKX V5 自动化交易配置 (由交互终端导出)',
+        `TRADING_MODE=${mode}`,
+        `CONFIRM_LIVE=${isDemo ? 'false' : 'true'}`,
+        'OKX_API_KEY=<在此填入你的OKX_API_KEY>',
+        'OKX_API_SECRET=<在此填入你的OKX_API_SECRET>',
+        'OKX_PASSPHRASE=<在此填入你的OKX_PASSPHRASE>',
+        `OKX_SIMULATED=${isDemo ? 'true' : 'false'}`,
+        'OKX_BASE_URL=https://www.okx.com',
+        `OKX_INST_ID=${inst}`,
+        'OKX_BAR=1H',
+        `OKX_TD_MODE=${tdMode}`,
+        `OKX_LEVERAGE=${lev}`,
+        'POLL_INTERVAL_SECONDS=30',
+        'INITIAL_CAPITAL=10000.0',
+        `RISK_PER_TRADE=${(state.cfg.risk / 100).toFixed(4)}`,
+        `REWARD_RISK_RATIO=${state.cfg.rr.toFixed(1)}`,
+        'MAX_DAILY_DRAWDOWN=0.05',
+        `PINBAR_WICK_RATIO=${state.cfg.wickRatio.toFixed(1)}`,
+        `RVOL_THRESHOLD=${state.cfg.rvol.toFixed(1)}`,
+        'TR_LOOKBACK=20',
+        `MIN_CONFLUENCE_SCORE=${state.cfg.minScore}`,
+      ].join('\n');
+    }
+
+    function updateEnvPreview() {
+      document.getElementById('env-preview').textContent = buildEnvString();
+    }
+
+    // =========================================================================
+    // 5. Event Listeners
+    // =========================================================================
+    function stopPlayback() {
+      state.playing = false;
+      clearInterval(state.timer);
+      state.timer = null;
+      document.getElementById('btn-play').textContent = '▶ 启动自动交易';
+      updateKPIs();
+    }
+
+    function startPlayback() {
+      if (state.cursor >= state.analyzedBars.length - 1) state.cursor = 45;
+      state.playing = true;
+      document.getElementById('btn-play').textContent = '⏸ 暂停自动交易';
+      const ms = Number(document.getElementById('speed-select').value);
+      clearInterval(state.timer);
+      state.timer = setInterval(() => {
+        if (state.cursor < state.analyzedBars.length - 1) {
+          state.cursor += 1;
+          recomputeAndRender();
+        } else {
+          stopPlayback();
+          showToast('本周期自动交易推演已完成');
+        }
+      }, ms);
+      updateKPIs();
+    }
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      if (state.playing) stopPlayback();
+      else startPlayback();
+    });
+
+    document.getElementById('btn-step').addEventListener('click', () => {
+      stopPlayback();
+      if (state.cursor < state.analyzedBars.length - 1) {
+        state.cursor += 1;
+        recomputeAndRender();
+      }
+    });
+
+    document.getElementById('btn-full').addEventListener('click', () => {
+      stopPlayback();
+      state.cursor = state.analyzedBars.length - 1;
+      recomputeAndRender();
+      showToast('全量回测完成');
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      stopPlayback();
+      state.cursor = 45;
+      recomputeAndRender();
+    });
+
+    document.getElementById('speed-select').addEventListener('change', () => {
+      if (state.playing) startPlayback();
+    });
+
+    document.getElementById('scenario-select').addEventListener('change', (e) => {
+      stopPlayback();
+      state.scenario = e.target.value;
+      state.rawBars = generateScenarioData(state.scenario);
+      state.cursor = state.rawBars.length - 1;
+      recomputeAndRender();
+    });
+
+    // Fetch Live OKX V5 Public Candles (CORS-safe with graceful fallback)
+    document.getElementById('btn-fetch-okx').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-fetch-okx');
+      const instEl = document.getElementById('okx-inst');
+      const instId = instEl ? instEl.value : (state.scenario === 'eth_dist' ? 'ETH-USDT-SWAP' : 'BTC-USDT-SWAP');
+      btn.disabled = true;
+      btn.textContent = '拉取中...';
+      try {
+        const resp = await fetch(`https://www.okx.com/api/v5/market/candles?instId=${encodeURIComponent(instId)}&bar=1H&limit=200`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const json = await resp.json();
+        if (String(json.code) !== '0' || !Array.isArray(json.data) || json.data.length < 30) {
+          throw new Error(json.msg || '返回数据不足');
+        }
+        const rows = json.data.slice().reverse().map((r, idx) => {
+          const dt = new Date(Number(r[0]));
+          const mm = String(dt.getMonth() + 1).padStart(2, '0');
+          const dd = String(dt.getDate()).padStart(2, '0');
+          const hh = String(dt.getHours()).padStart(2, '0');
+          return {
+            idx,
+            time: `${mm}-${dd} ${hh}:00`,
+            open: parseFloat(r[1]),
+            high: parseFloat(r[2]),
+            low: parseFloat(r[3]),
+            close: parseFloat(r[4]),
+            volume: parseFloat(r[5]),
+          };
+        });
+        stopPlayback();
+        state.rawBars = rows;
+        state.cursor = rows.length - 1;
+        recomputeAndRender();
+        showToast(`已接入 OKX 实时行情：${instId} (${rows.length} 根 1H K线)`);
+      } catch (err) {
+        showToast('当前网络无法直连 OKX 公开接口，继续使用本地模拟数据');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '拉取 OKX 实时K线';
+      }
+    });
+
+    ['okx-mode', 'okx-inst', 'okx-lev'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', updateEnvPreview);
+    });
+
+    // CSV Import
+    document.getElementById('csv-upload').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const lines = String(reader.result).trim().split(/\r?\n/);
+        if (lines.length < 30) { showToast('CSV 行数不足（至少需 30 根 K 线）'); return; }
+        const parsed = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',');
+          if (cols.length >= 6) {
+            const o = parseFloat(cols[1]), h = parseFloat(cols[2]), l = parseFloat(cols[3]), c = parseFloat(cols[4]), v = parseFloat(cols[5]);
+            if ([o, h, l, c, v].every((x) => !Number.isNaN(x))) {
+              parsed.push({ idx: parsed.length, time: cols[0].slice(0, 16), open: o, high: h, low: l, close: c, volume: v });
+            }
+          }
+        }
+        if (parsed.length < 30) { showToast('未识别到有效 OHLCV 列（time,open,high,low,close,volume）'); return; }
+        stopPlayback();
+        state.rawBars = parsed;
+        state.cursor = parsed.length - 1;
+        recomputeAndRender();
+        showToast(`已导入 ${parsed.length} 根 K 线并完成策略回测`);
+      };
+      reader.readAsText(file);
+    });
+
+    // Parameter Sliders
+    const bindSlider = (id, key, labelId, fmt) => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', () => {
+        state.cfg[key] = parseFloat(el.value);
+        document.getElementById(labelId).textContent = fmt(state.cfg[key]);
+        recomputeAndRender();
+      });
+    };
+    bindSlider('param-risk', 'risk', 'val-risk', (v) => `${v.toFixed(1)}%`);
+    bindSlider('param-rr', 'rr', 'val-rr', (v) => `${v.toFixed(1)}R`);
+    bindSlider('param-wick', 'wickRatio', 'val-wick', (v) => `${v.toFixed(1)}x`);
+    bindSlider('param-rvol', 'rvol', 'val-rvol', (v) => `${v.toFixed(1)}x`);
+    bindSlider('param-score', 'minScore', 'val-score', (v) => `${v} 分`);
+
+    document.getElementById('btn-default-params').addEventListener('click', () => {
+      state.cfg = { ...state.cfg, risk: 1.0, rr: 2.5, wickRatio: 2.0, rvol: 1.5, minScore: 65 };
+      document.getElementById('param-risk').value = 1.0; document.getElementById('val-risk').textContent = '1.0%';
+      document.getElementById('param-rr').value = 2.5; document.getElementById('val-rr').textContent = '2.5R';
+      document.getElementById('param-wick').value = 2.0; document.getElementById('val-wick').textContent = '2.0x';
+      document.getElementById('param-rvol').value = 1.5; document.getElementById('val-rvol').textContent = '1.5x';
+      document.getElementById('param-score').value = 65; document.getElementById('val-score').textContent = '65 分';
+      recomputeAndRender();
+      showToast('已恢复默认策略参数');
+    });
+
+    // Layer toggles
+    ['toggle-tr', 'toggle-wyckoff', 'toggle-pa'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', (e) => {
+        if (id === 'toggle-tr') state.cfg.showTR = e.target.checked;
+        if (id === 'toggle-wyckoff') state.cfg.showWyckoff = e.target.checked;
+        if (id === 'toggle-pa') state.cfg.showPA = e.target.checked;
+        renderMainChart();
+      });
+    });
+
+    // =========================================================================
+    // 4.5 Daily Auto-Review & Safe Gradual Self-Evolution
+    // =========================================================================
+    function computeReviewStats(trades) {
+      const byPattern = {};
+      const byDay = {};
+      trades.forEach((t) => {
+        const day = t.entryTime.slice(0, 5);
+        if (!byDay[day]) byDay[day] = { day, count: 0, wins: 0, pnl: 0, rSum: 0 };
+        byDay[day].count += 1;
+        if (t.pnl > 0) byDay[day].wins += 1;
+        byDay[day].pnl += t.pnl;
+        byDay[day].rSum += t.rMult;
+
+        const parts = t.reason.split('+').map((s) => s.trim()).filter(Boolean);
+        parts.forEach((raw) => {
+          const key = raw.includes('VSA') ? 'VSA 放量确认' : raw;
+          if (!byPattern[key]) byPattern[key] = { key, count: 0, wins: 0, pnl: 0 };
+          byPattern[key].count += 1;
+          if (t.pnl > 0) byPattern[key].wins += 1;
+          byPattern[key].pnl += t.pnl;
+        });
+      });
+      return {
+        patterns: Object.values(byPattern).sort((a, b) => b.pnl - a.pnl),
+        days: Object.values(byDay),
+      };
+    }
+
+    function renderDailyReview() {
+      const sim = state.simResult;
+      if (!sim) return;
+      document.getElementById('evo-version-badge').textContent = `策略版本 v1.${state.evoVersion}`;
+      const { patterns, days } = computeReviewStats(sim.trades);
+
+      const pBody = document.getElementById('review-pattern-body');
+      if (patterns.length === 0) {
+        pBody.innerHTML = '<tr><td colspan="5" class="py-5 text-center text-slate-500">暂无成交样本，请先点击「一键全量回测」或「启动自动交易」</td></tr>';
+      } else {
+        pBody.innerHTML = patterns.map((p) => {
+          const wr = (p.wins / p.count) * 100;
+          const advice = p.pnl > 0 && wr >= 50 ? '核心优势因子，保持权重' : p.pnl < 0 ? '亏损偏多，建议提高过滤门槛' : '表现中性，继续观察';
+          return `<tr class="hover:bg-slate-800/40">
+            <td class="py-2 px-2 font-sans text-slate-200">${p.key}</td>
+            <td class="py-2 px-2 text-right text-slate-300">${p.count}</td>
+            <td class="py-2 px-2 text-right ${wr >= 50 ? 'text-emerald-400' : 'text-amber-300'}">${wr.toFixed(0)}%</td>
+            <td class="py-2 px-2 text-right font-semibold ${p.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${p.pnl >= 0 ? '+' : ''}$${p.pnl.toFixed(1)}</td>
+            <td class="py-2 px-2 font-sans text-slate-400">${advice}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      const dList = document.getElementById('review-daily-list');
+      if (days.length === 0) {
+        dList.innerHTML = '<div class="text-slate-500">暂无按日复盘记录</div>';
+      } else {
+        dList.innerHTML = days.map((d) => {
+          const wr = (d.wins / d.count) * 100;
+          return `<div class="flex items-center justify-between bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
+            <div><span class="font-mono-num font-semibold text-slate-200">${d.day}</span> <span class="text-slate-400 ml-2">${d.count} 笔交易 · 胜率 ${wr.toFixed(0)}%</span></div>
+            <div class="font-mono-num font-bold ${d.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${d.pnl >= 0 ? '+' : ''}$${d.pnl.toFixed(2)} (${d.rSum >= 0 ? '+' : ''}${d.rSum.toFixed(2)}R)</div>
+          </div>`;
+        }).join('');
+      }
+
+      // Auto diagnosis
+      const diag = [];
+      const avgR = sim.trades.length ? sim.trades.reduce((s, t) => s + t.rMult, 0) / sim.trades.length : 0;
+      if (sim.trades.length === 0) {
+        diag.push('当前样本数为 0，建议降低共振开仓门槛或先运行全量回测。');
+      } else {
+        if (sim.winRate < 45) diag.push(`当前胜率 ${sim.winRate.toFixed(1)}% 偏低，进化引擎将提高共振评分与放量门槛过滤杂波。`);
+        else if (sim.winRate >= 55) diag.push(`当前胜率 ${sim.winRate.toFixed(1)}% 表现稳健，进化引擎可适度上调盈亏比目标放大趋势收益。`);
+        if (sim.maxDD > 3.5) diag.push(`最大回撤 ${sim.maxDD.toFixed(2)}% 偏高，建议收紧单笔风控占比。`);
+        if (patterns.length > 0) diag.push(`最强因子「${patterns[0].key}」，最弱因子「${patterns[patterns.length - 1].key}」，均值期望 ${avgR >= 0 ? '+' : ''}${avgR.toFixed(2)}R。`);
+      }
+      document.getElementById('review-diagnosis-box').innerHTML = diag.map((x) => `<div class="bg-slate-900/70 border border-slate-800 rounded-lg p-2.5">${x}</div>`).join('');
+
+      const histEl = document.getElementById('evo-history-list');
+      if (state.evoHistory.length === 0) {
+        histEl.innerHTML = '<div class="text-slate-500">尚未执行自动进化，点击上方「执行今日复盘并微调进化」开始第一次迭代。</div>';
+      } else {
+        histEl.innerHTML = state.evoHistory.slice().reverse().map((h) => `
+          <div class="bg-slate-900/80 border border-slate-800 rounded-lg p-2.5 space-y-1">
+            <div class="flex justify-between">
+              <span class="text-violet-300 font-bold">${h.from} → ${h.to}</span>
+              <span class="${h.afterRet >= h.beforeRet ? 'text-emerald-400' : 'text-amber-300'}">收益 ${h.beforeRet.toFixed(2)}% → ${h.afterRet.toFixed(2)}%</span>
+            </div>
+            <div class="text-slate-400 font-sans text-[11px]">${h.note}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function syncSlidersFromCfg() {
+      document.getElementById('param-risk').value = state.cfg.risk; document.getElementById('val-risk').textContent = `${state.cfg.risk.toFixed(1)}%`;
+      document.getElementById('param-rr').value = state.cfg.rr; document.getElementById('val-rr').textContent = `${state.cfg.rr.toFixed(1)}R`;
+      document.getElementById('param-wick').value = state.cfg.wickRatio; document.getElementById('val-wick').textContent = `${state.cfg.wickRatio.toFixed(1)}x`;
+      document.getElementById('param-rvol').value = state.cfg.rvol; document.getElementById('val-rvol').textContent = `${state.cfg.rvol.toFixed(1)}x`;
+      document.getElementById('param-score').value = state.cfg.minScore; document.getElementById('val-score').textContent = `${state.cfg.minScore} 分`;
+    }
+
+    document.getElementById('btn-run-evolve').addEventListener('click', () => {
+      const prevCfg = { ...state.cfg };
+      const beforeRet = state.simResult ? state.simResult.retPct : 0;
+      const beforeWr = state.simResult ? state.simResult.winRate : 0;
+      const notes = [];
+
+      if (!state.simResult || state.simResult.trades.length === 0) {
+        state.cfg.minScore = Math.max(55, state.cfg.minScore - 5);
+        notes.push(`样本不足：共振门槛降至 ${state.cfg.minScore}`);
+      } else if (beforeWr < 45) {
+        state.cfg.minScore = Math.min(85, state.cfg.minScore + 5);
+        state.cfg.rvol = Math.min(2.4, Number((state.cfg.rvol + 0.1).toFixed(1)));
+        notes.push(`过滤弱信号：共振门槛→${state.cfg.minScore}，RVOL→${state.cfg.rvol}x`);
+      } else {
+        state.cfg.rr = Math.min(3.5, Number((state.cfg.rr + 0.2).toFixed(1)));
+        state.cfg.wickRatio = Math.min(2.8, Number((state.cfg.wickRatio + 0.1).toFixed(1)));
+        notes.push(`放大顺势收益：盈亏比→${state.cfg.rr}R，Pin Bar 影线→${state.cfg.wickRatio}x`);
+      }
+
+      const fromV = `v1.${state.evoVersion}`;
+      state.evoVersion += 1;
+      const toV = `v1.${state.evoVersion}`;
+      syncSlidersFromCfg();
+      recomputeAndRender();
+      const afterRet = state.simResult ? state.simResult.retPct : 0;
+      state.evoHistory.push({ from: fromV, to: toV, prevCfg, beforeRet, afterRet, note: notes.join('；') });
+      renderDailyReview();
+      showToast(`复盘进化完成：${fromV} → ${toV}`);
+    });
+
+    document.getElementById('btn-rollback-evo').addEventListener('click', () => {
+      if (state.evoHistory.length === 0) { showToast('当前已是初始版本 v1.0，无需回滚'); return; }
+      const last = state.evoHistory.pop();
+      state.cfg = { ...last.prevCfg };
+      state.evoVersion = Math.max(0, state.evoVersion - 1);
+      syncSlidersFromCfg();
+      recomputeAndRender();
+      renderDailyReview();
+      showToast(`已回滚至 ${last.from}`);
+    });
+
+    // Tabs
+    const switchTab = (tab) => {
+      state.activeTab = tab;
+      ['terminal', 'journal', 'review', 'deploy'].forEach((t) => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tab
+          ? 'tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md bg-emerald-500 text-slate-950 transition'
+          : 'tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md text-slate-300 hover:text-white transition';
+      });
+      if (tab === 'terminal') renderMainChart();
+      if (tab === 'journal') { renderEquityChart(); renderTradeTable(); }
+      if (tab === 'review') renderDailyReview();
+    };
+    document.getElementById('tab-terminal').addEventListener('click', () => switchTab('terminal'));
+    document.getElementById('tab-journal').addEventListener('click', () => switchTab('journal'));
+    document.getElementById('tab-review').addEventListener('click', () => switchTab('review'));
+    document.getElementById('tab-deploy').addEventListener('click', () => switchTab('deploy'));
+
+    // Journal Filter Buttons
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.tradeFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach((b) => {
+          b.className = b === btn
+            ? 'filter-btn px-2.5 py-1 rounded bg-emerald-500 text-slate-950 font-semibold'
+            : 'filter-btn px-2.5 py-1 rounded bg-slate-800 text-slate-300 hover:text-white';
+        });
+        renderTradeTable();
+      });
+    });
+
+    // Chart Hover
+    const mainCanvas = document.getElementById('main-chart');
+    mainCanvas.addEventListener('mousemove', (e) => {
+      const meta = mainCanvas._meta;
+      if (!meta) return;
+      const rect = mainCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const idx = Math.floor((x - meta.padL) / meta.step);
+      state.hoverIdx = idx >= 0 && idx < meta.len ? idx : -1;
+      renderMainChart();
+    });
+    mainCanvas.addEventListener('mouseleave', () => {
+      state.hoverIdx = -1;
+      renderMainChart();
+    });
+
+    // Copy & Download .env
+    document.getElementById('btn-copy-env').addEventListener('click', () => {
+      const txt = buildEnvString();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('已复制 .env 配置到剪贴板')).catch(() => fallbackCopy(txt));
+      } else {
+        fallbackCopy(txt);
+      }
+    });
+    function fallbackCopy(txt) {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('已复制 .env 配置到剪贴板');
+    }
+    document.getElementById('btn-download-env').addEventListener('click', () => {
+      const blob = new Blob([buildEnvString()], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'wyckoff-bot.env';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已下载 wyckoff-bot.env');
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.activeTab === 'terminal') renderMainChart();
+      if (state.activeTab === 'journal') renderEquityChart();
+    });
+
+    // Init
+    window.addEventListener('load', () => {
+      state.rawBars = generateScenarioData('btc_cycle');
+      state.cursor = state.rawBars.length - 1;
+      recomputeAndRender();
+    });
+  </script>
+</body>
+</html>

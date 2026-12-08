@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: wyckoff-okx-mobile-terminal
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: TRADING_MODE
+        value: okx_demo
+      - key: OKX_SIMULATED
+        value: "true"
+      - key: OKX_INST_ID
+        value: BTC-USDT-SWAP
+      - key: OKX_BAR
+        value: 1H
+      - key: AUTO_DAILY_EVOLVE
+        value: "true"
